@@ -1,0 +1,65 @@
+{
+  "name": "QA Analytics Tool",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "28732677-67e1-46b3-a1ef-2d38f24c7394",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    COUNT(*) AS totalTests,\n\n    COALESCE(SUM(\n        CASE WHEN result = 'PASS' THEN 1 ELSE 0 END\n    ), 0) AS passedTests,\n\n    COALESCE(SUM(\n        CASE WHEN result = 'FAIL' THEN 1 ELSE 0 END\n    ), 0) AS failedTests,\n\n    ROUND(\n        100.0 * SUM(\n            CASE WHEN result = 'PASS'\n            THEN 1 ELSE 0 END\n        ) / NULLIF(COUNT(*), 0),\n        2\n    ) AS passPercentage,\n\n    MAX(executionTime) AS lastExecution\n\nFROM qa_test_results;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b6b198c4-4bd5-4309-80aa-d9293a1c3075",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "mySql": {
+          "id": "1Kxg67gUeDyCirEm",
+          "name": "MySQL account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "24b82727-681d-4f9c-b42c-49f18bd5630a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "86e6dc5d73e0f5c1d93e799fe5185541bd96f66a1b12f2d0f769067f78f167fd"
+  },
+  "id": "E9BP6CSXNRhWnw4p",
+  "tags": []
+}

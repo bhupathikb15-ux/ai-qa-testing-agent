@@ -1,0 +1,95 @@
+{
+  "name": "QA History Tool",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3fa9eb26-de5f-4b1f-af04-6788c8f3600d",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "table": {
+          "__rl": true,
+          "value": "qa_test_results",
+          "mode": "list",
+          "cachedResultName": "qa_test_results"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        208,
+        0
+      ],
+      "id": "62780b8a-bebd-4813-9a40-30b35eeb9135",
+      "name": "Select rows from a table",
+      "credentials": {
+        "mySql": {
+          "id": "1Kxg67gUeDyCirEm",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $input.all().map(item => item.json);\n\nreturn [{\n  json: {\n    totalTests: records.length,\n    passed: records.filter(\n      item => item.result === \"PASS\"\n    ).length,\n    failed: records.filter(\n      item => item.result === \"FAIL\"\n    ).length,\n    testHistory: records\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "893eac69-f409-4723-8153-0507eeb6489e",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b474d046-6b80-42c9-8285-fe019f296af4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "86e6dc5d73e0f5c1d93e799fe5185541bd96f66a1b12f2d0f769067f78f167fd"
+  },
+  "id": "tpZ7fDne68c6w0Ct",
+  "tags": []
+}

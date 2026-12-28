@@ -1,0 +1,162 @@
+{
+  "name": "QA Testing Tool",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "62beaa01-eee5-43a5-9a06-bcaaf825a3e1",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8081/medproducts",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "9b914ba3-32d9-4d3a-b7e5-c5c7abd11c72",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $input.first().json;\n\nconst statusCode = response.statusCode;\nconst products = response.body;\n\nconst errors = [];\n\nif (statusCode !== 200) {\n  errors.push(\"Expected HTTP status 200\");\n}\n\nif (!Array.isArray(products)) {\n  errors.push(\"Response body must be an array\");\n} else {\n  products.forEach((product, index) => {\n\n    if (!product || typeof product !== \"object\") {\n      errors.push(`Invalid product at index ${index}`);\n      return;\n    }\n\n    if (!Number.isInteger(product.productId)) {\n      errors.push(`Invalid productId at index ${index}`);\n    }\n\n    if (typeof product.productName !== \"string\"\n        || !product.productName.trim()) {\n      errors.push(`Invalid productName at index ${index}`);\n    }\n\n    if (typeof product.price !== \"number\"\n        || product.price < 0) {\n      errors.push(`Invalid price at index ${index}`);\n    }\n\n    if (!Number.isInteger(product.quantity)\n        || product.quantity < 0) {\n      errors.push(`Invalid quantity at index ${index}`);\n    }\n\n    if (typeof product.category !== \"string\"\n        || !product.category.trim()) {\n      errors.push(`Invalid category at index ${index}`);\n    }\n\n    if (typeof product.brand !== \"string\"\n        || !product.brand.trim()) {\n      errors.push(`Invalid brand at index ${index}`);\n    }\n  });\n}\n\nreturn [{\n  json: {\n    testCaseId: \"TC001\",\n    testCaseName: \"Get All Products\",\n    expectedStatus: 200,\n    actualStatus: statusCode,\n    totalProducts: Array.isArray(products)\n      ? products.length : 0,\n    result: errors.length === 0 ? \"PASS\" : \"FAIL\",\n    errors: errors,\n    executionTime: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "56b23b0d-474f-439b-a78e-f9a8ac8d67df",
+      "name": "Validate API Response"
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "qa_test_results",
+          "mode": "name"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "errors",
+              "value": "={{ JSON.stringify($json.errors ?? []) }}"
+            },
+            {
+              "column": "executionTime",
+              "value": "={{ $json.executionTime.replace('T', ' ').slice(0, 23) }}"
+            },
+            {
+              "column": "testCaseId",
+              "value": "={{ $json.testCaseId }}"
+            },
+            {
+              "column": "testCaseName",
+              "value": "={{ $json.testCaseName }}"
+            },
+            {
+              "column": "expectedStatus",
+              "value": "={{ $json.expectedStatus }}"
+            },
+            {
+              "column": "actualStatus",
+              "value": "={{ $json.actualStatus }}"
+            },
+            {
+              "column": "totalProducts",
+              "value": "={{ $json.totalProducts }}"
+            },
+            {
+              "column": "result",
+              "value": "={{ $json.result }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        624,
+        0
+      ],
+      "id": "4d096f91-8058-454d-8ebc-5d32007f3aa7",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "mySql": {
+          "id": "1Kxg67gUeDyCirEm",
+          "name": "MySQL account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Validate API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate API Response": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5deeef31-0dee-4254-8db2-6a2d378dcd37",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "86e6dc5d73e0f5c1d93e799fe5185541bd96f66a1b12f2d0f769067f78f167fd"
+  },
+  "id": "9EDOvnzhKXP0TDpK",
+  "tags": []
+}
